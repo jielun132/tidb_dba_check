@@ -27,6 +27,16 @@ else
     fi
 fi
 
-printf 'PASS: Bash syntax, both help flags, and missing-cluster behavior\n'
+tmp_dir=$(mktemp -d)
+trap 'rmdir -- "$tmp_dir"' EXIT
+missing_config="$tmp_dir/missing.conf"
+status=0
+output=$(CONFIG_FILE="$missing_config" bash "$script" smoke-test 2>&1) || status=$?
+if [[ "$status" -ne 1 || "$output" != *"无法读取配置文件: $missing_config"* ]]; then
+    printf 'FAIL: unexpected missing-configuration response (status %s)\n' "$status" >&2
+    exit 1
+fi
+
+printf 'PASS: Bash syntax, both help flags, missing cluster name, and missing configuration\n'
 
 python3 "$repo_dir/tests/config_regression.py"
